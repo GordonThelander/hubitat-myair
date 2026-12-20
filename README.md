@@ -12,17 +12,24 @@ wall tablet. No cloud account, no login.
 
 1. In Hubitat Package Manager choose **Install**, then **From a URL**, and enter
    `https://raw.githubusercontent.com/GordonThelander/hubitat-myair/main/packageManifest.json`.
-2. Find the wall tablet's address: it is the MyAir tablet's IP on your network (your router lists it). The API is on
-   port 2025; `http://<address>:2025/getSystemData` in a browser shows the system's data.
-   Giving the tablet a fixed address in your router keeps it from moving.
-3. **Devices > Add device > Virtual**, choose type **MyAir Aircon**, save, enter the tablet's address in its
-   preferences and save again. The zones appear within a minute.
+2. **Apps > Add user app > MyAir Setup**, press **Find MyAir**. It asks every address on the hub's network once
+   (under a minute) and lists each aircon it finds, by your MyAir system's name.
+3. Press **Done**. A **MyAir Aircon** device is added with the tablet's address filled in, and its zones appear
+   within a minute.
+
+If the search finds nothing, enter the tablet's address in the app instead. The MyAir app shows it under
+Setup > Advanced Info (TSP IP). Giving the tablet a fixed address in your router keeps it from moving.
 
 ## Notes
 
 - The driver checks MyAir every minute by default (30 seconds or 5 minutes can be chosen). Each check is one small
   request; an event is sent only when something changes.
-- A system with more than one aircon: add one MyAir Aircon device for each and set its **Aircon id** (`ac1`, `ac2`).
-- The MyAir tablet must stay on and on your network; when it cannot be reached the device's `online` reads `false`.
+- The MyAir tablet answers one request at a time. Commands sent close together are merged and queued, and retried
+  when the tablet is busy, so a rule can change mode, fan and temperature in one go.
+- **Offline:** when the tablet stops answering (three missed checks, under a minute), `healthStatus` becomes
+  `offline`, `online` becomes `false`, and a warning is logged. A rule on `healthStatus` can tell you the tablet
+  needs restarting. Both go back to online by themselves when it answers again.
+- A system with more than one aircon: the setup app adds one device for each.
+- Fan On (thermostat command) with the aircon off starts it in fan-only (vent) mode.
 
 Licensed under the Apache License 2.0.

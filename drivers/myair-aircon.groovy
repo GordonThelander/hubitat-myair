@@ -11,7 +11,7 @@
  * Copyright 2026 Gordon Thelander. Licensed under the Apache License, Version 2.0:
  * http://www.apache.org/licenses/LICENSE-2.0
  *
- * Version: 1.0.1
+ * Version: 1.1.0
  */
 import groovy.transform.Field
 import java.util.concurrent.ConcurrentHashMap
@@ -38,6 +38,7 @@ metadata {
         attribute "airconMode", "string"   // MyAir's own words: cool, heat, vent, dry, myauto
         attribute "fan", "string"
         attribute "online", "string"
+        attribute "healthStatus", "enum", ["online", "offline"]
         command "setAirconMode", [[name: "mode", type: "ENUM", constraints: ["cool", "heat", "vent", "dry", "myauto"]]]
         command "setFan", [[name: "fan", type: "ENUM", constraints: ["low", "medium", "high", "auto"]]]
     }
@@ -49,7 +50,15 @@ metadata {
     }
 }
 
-void installed() { updated() }
+void installed() { if (settings.ip) updated() }
+
+/** Called by the MyAir Setup app: fills in the tablet's address and aircon id, then starts checking. */
+void setup(String tabletIp, String acId) {
+    device.updateSetting("ip", [type: "text", value: tabletIp])
+    device.updateSetting("aircon", [type: "text", value: acId ?: "ac1"])
+    device.updateDataValue("ip", tabletIp)
+    updated()
+}
 
 void updated() {
     unschedule()
@@ -72,13 +81,17 @@ void gotData(resp, data) {
     def ac = resp.status == 200 ? body(resp)?.aircons?.get(acId()) : null
     Long id = device.idAsLong
     if (!ac) {
-        // One missed check is usually the tablet busy with something else; three in a row is offline.
+        // One missed check is usually the tablet busy with something else, so it is asked again 15 seconds later;
+        // three misses in a row (under a minute) means the tablet has dropped off the network.
         int m = (MISSES[id] ?: 0) + 1; MISSES[id] = m
-        if (m >= 3) ev("online", "false")
+        if (m < 3) { runIn(15, "refresh"); return }
+        if (device.currentValue("healthStatus") != "offline") log.warn "${device.displayName}: the MyAir tablet at ${ip} is not answering. It may need restarting."
+        ev("online", "false"); ev("healthStatus", "offline")
         return
     }
+    if (device.currentValue("healthStatus") == "offline") log.info "${device.displayName}: the MyAir tablet is answering again."
     MISSES[id] = 0
-    ev("online", "true")
+    ev("online", "true"); ev("healthStatus", "online")
     def i = ac.info
     boolean on = i.state == "on"
     ev("switch", on ? "on" : "off")

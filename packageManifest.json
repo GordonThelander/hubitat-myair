@@ -1,10 +1,10 @@
 {
   "packageName": "MyAir Aircon",
   "author": "Gordon Thelander",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "minimumHEVersion": "2.3.0",
   "dateReleased": "2026-12-21",
-  "releaseNotes": "Controls an Advantage Air MyAir aircon from Hubitat over your own network, through the MyAir wall tablet's local API: no cloud, no login. The aircon is one device (on/off, mode, fan, set temperature, usable as a thermostat) and each zone is its own device (open/close, how far open, and temperature where the zone has a sensor). Enter the wall tablet's address once. 1.0.1: Fan On starts the fan (vent mode) when the aircon is off.",
+  "releaseNotes": "Controls an Advantage Air MyAir aircon from Hubitat over your own network, through the MyAir wall tablet's local API: no cloud, no login. The aircon is one device (on/off, mode, fan, set temperature, usable as a thermostat) and each zone is its own device (open/close, how far open, and temperature where the zone has a sensor). Enter the wall tablet's address once. 1.0.1: Fan On starts the fan (vent mode) when the aircon is off. 1.1.0: MyAir Setup app finds the tablet and adds the aircon; healthStatus online/offline, with a log warning when the tablet stops answering.",
   "documentationLink": "https://github.com/GordonThelander/hubitat-myair#readme",
   "licenseFile": "https://raw.githubusercontent.com/GordonThelander/hubitat-myair/main/LICENSE",
   "drivers": [
@@ -14,7 +14,7 @@
       "namespace": "Hubitat Integrations",
       "location": "https://raw.githubusercontent.com/GordonThelander/hubitat-myair/main/drivers/myair-aircon.groovy",
       "required": true,
-      "version": "1.0.1"
+      "version": "1.1.0"
     },
     {
       "id": "77b7ad10-dd21-499c-acfc-f91e3376c48a",
@@ -23,6 +23,18 @@
       "location": "https://raw.githubusercontent.com/GordonThelander/hubitat-myair/main/drivers/myair-zone.groovy",
       "required": true,
       "version": "1.0.0"
+    }
+  ],
+  "apps": [
+    {
+      "id": "6dc56cf6-4f28-4d18-871d-0775238ef5f1",
+      "name": "MyAir Setup",
+      "namespace": "Hubitat Integrations",
+      "location": "https://raw.githubusercontent.com/GordonThelander/hubitat-myair/main/apps/myair-setup.groovy",
+      "required": true,
+      "oauth": false,
+      "primary": true,
+      "version": "1.1.0"
     }
   ]
 }
