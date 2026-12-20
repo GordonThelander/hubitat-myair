@@ -11,7 +11,7 @@
  * Copyright 2026 Gordon Thelander. Licensed under the Apache License, Version 2.0:
  * http://www.apache.org/licenses/LICENSE-2.0
  *
- * Version: 1.0.0
+ * Version: 1.0.1
  */
 import groovy.transform.Field
 import java.util.concurrent.ConcurrentHashMap
@@ -132,8 +132,10 @@ void emergencyHeat() { setThermostatMode("heat") }
 void setThermostatFanMode(String f) { send([info: [fan: f]]) }
 void setFan(String f) { send([info: [fan: f]]) }
 void fanAuto() { setFan("auto") }
-void fanOn() { setFan("medium") }
-void fanCirculate() { setFan("low") }
+// A thermostat's Fan On means "run the fan": with the aircon off it starts in vent (fan only) mode; when it is already
+// running (cooling, heating) the fan is already going, so nothing changes.
+void fanOn() { if (device.currentValue("switch") != "on") send([info: [state: "on", mode: "vent"]]) }
+void fanCirculate() { if (device.currentValue("switch") != "on") send([info: [state: "on", mode: "vent", fan: "low"]]) else setFan("low") }
 void setCoolingSetpoint(t) { setTemp(t) }
 void setHeatingSetpoint(t) { setTemp(t) }
 void setThermostatSetpoint(t) { setTemp(t) }
