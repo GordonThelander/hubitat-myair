@@ -23,7 +23,8 @@ Setup > Advanced Info (TSP IP). Giving the tablet a fixed address in your router
 Some tablets forget their Wi-Fi settings when they restart and come back with a different MAC, and so a different
 address. Reserve an address in your router for each MAC the tablet uses, and list the others in the aircon device's
 **Other addresses** setting. When the tablet stops answering, the driver asks those addresses once a check and moves
-to whichever answers.
+to whichever answers. It accepts an address only if the reply holds an aircon with the device's Aircon id, so with more than one MyAir
+system on the network give each its own list.
 
 ## Notes
 
