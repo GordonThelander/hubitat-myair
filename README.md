@@ -20,6 +20,11 @@ wall tablet. No cloud account, no login.
 If the search finds nothing, enter the tablet's address in the app instead. The MyAir app shows it under
 Setup > Advanced Info (TSP IP). Giving the tablet a fixed address in your router keeps it from moving.
 
+Some tablets forget their Wi-Fi settings when they restart and come back with a different MAC, and so a different
+address. Reserve an address in your router for each MAC the tablet uses, and list the others in the aircon device's
+**Other addresses** setting. When the tablet stops answering, the driver asks those addresses once a check and moves
+to whichever answers.
+
 ## Notes
 
 - The driver checks MyAir every minute by default (30 seconds or 5 minutes can be chosen). Each check is one small

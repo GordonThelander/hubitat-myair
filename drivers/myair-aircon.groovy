@@ -6,12 +6,13 @@
  * zone (open/close, how far open, and the zone's temperature where it has a sensor).
  *
  * Hub cost: one request of a few KB per check (default every minute) and one per command; an event only when a
- * value changes; nothing kept in state.
+ * value changes; nothing kept in state. While the tablet is not answering, one more request per check for each
+ * other address listed, so a tablet that comes back at another address is found again.
  *
  * Copyright 2026 Gordon Thelander. Licensed under the Apache License, Version 2.0:
  * http://www.apache.org/licenses/LICENSE-2.0
  *
- * Version: 1.1.0
+ * Version: 1.2.0
  */
 import groovy.transform.Field
 import java.util.concurrent.ConcurrentHashMap
@@ -44,6 +45,7 @@ metadata {
     }
     preferences {
         input "ip", "text", title: "MyAir wall tablet address", required: true
+        input "otherIps", "text", title: "Other addresses the tablet may come back on (comma separated)", required: false
         input "aircon", "text", title: "Aircon id", defaultValue: "ac1"
         input "pollSeconds", "enum", title: "Check every", options: ["30": "30 seconds", "60": "1 minute", "300": "5 minutes"], defaultValue: "60"
         input "txtEnable", "bool", title: "Log changes", defaultValue: true
@@ -87,6 +89,9 @@ void gotData(resp, data) {
         if (m < 3) { runIn(15, "refresh"); return }
         if (device.currentValue("healthStatus") != "offline") log.warn "${device.displayName}: the MyAir tablet at ${ip} is not answering. It may need restarting."
         ev("online", "false"); ev("healthStatus", "offline")
+        // A tablet that forgets its network settings when it restarts comes back on another address (its other MAC
+        // has its own reservation in the router): ask each other address once per check until one answers.
+        others().each { a -> asynchttpGet("gotOther", [uri: "http://${a}:2025", path: "/getSystemData", timeout: 10], [ip: a]) }
         return
     }
     if (device.currentValue("healthStatus") == "offline") log.info "${device.displayName}: the MyAir tablet is answering again."
@@ -105,6 +110,21 @@ void gotData(resp, data) {
         ev("thermostatSetpoint", t, "°C"); ev("coolingSetpoint", t, "°C"); ev("heatingSetpoint", t, "°C")
     }
     ac.zones?.each { k, z -> zoneEvents(k, z) }
+}
+
+private List<String> others() { (otherIps ?: "").tokenize(", ").collect { it.trim() }.findAll { it && it != ip } }
+
+/** One of the other addresses answered: it becomes the address, and the old one joins the others to try. */
+void gotOther(resp, data) {
+    String found = data.ip
+    if (found == ip || resp.status != 200 || !body(resp)?.aircons?.get(acId())) return
+    String old = ip
+    List<String> rest = (others() - found) + [old]
+    device.updateSetting("ip", [type: "text", value: found])
+    device.updateSetting("otherIps", [type: "text", value: rest.join(", ")])
+    log.info "${device.displayName}: the MyAir tablet moved from ${old} to ${found}; using ${found} now."
+    MISSES[device.idAsLong] = 0
+    gotData(resp, null)
 }
 
 /** The tablet does not always say its reply is JSON, so read the text ourselves. */
